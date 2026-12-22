@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מנויי חדווה</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eeeaf6;--ink:#24123f;--panel:#fff;--line:#d9d1ea;--act:#5b2bd9}
+*{box-sizing:border-box;margin:0}
+body{font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:20px 16px 48px;min-height:100vh}
+main{max-width:460px;margin:auto;display:grid;gap:16px}
+h1{font-size:28px;font-weight:800}
+[hidden]{display:none!important}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+input,select,button{font:inherit;border-radius:12px;padding:11px 13px;border:1px solid var(--line);background:#fff;color:var(--ink);min-width:0;width:100%}
+button{cursor:pointer;background:var(--act);border-color:var(--act);color:#fff;font-weight:500}
+button.alt{background:#fff;color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:3px solid #ff9f43;outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center}
+.check input{width:auto}
+.pass{aspect-ratio:1.6;border-radius:22px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;color:var(--fg,#fff);background:var(--card);box-shadow:0 18px 34px -18px #24123f99;position:relative;overflow:hidden}
+.pass::after{content:"ח";position:absolute;left:-8px;bottom:-60px;font-size:220px;font-weight:800;opacity:.13}
+.pass b{font-size:28px;font-weight:800}
+.pass strong{font-size:22px;overflow-wrap:anywhere;display:block}
+.t0{--card:linear-gradient(135deg,#0f8b8d,#07575b)}
+.t1{--card:linear-gradient(135deg,#f4f6f8,#a9b2bf 55%,#e3e7ec);--fg:#1f2733}
+.t2{--card:linear-gradient(135deg,#ffe9a3,#d4a12a 55%,#f7d774);--fg:#3b2a00}
+.t3{--card:linear-gradient(135deg,#8d4bff,#3a0f8f)}
+.t4{--card:linear-gradient(125deg,#08060f 35%,#4b1d6e 55%,#0d5c75 70%,#08060f 85%)}
+.off{filter:grayscale(1);opacity:.65}
+.item b{overflow-wrap:anywhere}
+small{opacity:.75}
+</style>
+</head>
+<body>
+<main>
+  <section id="holder" hidden>
+    <div id="myCard"></div>
+  </section>
+
+  <form id="login" class="box" hidden>
+    <h1>ניהול מנויי חדווה</h1>
+    <input id="pw" type="password" placeholder="סיסמת אדמין" autocomplete="current-password" required>
+    <button>כניסה</button>
+  </form>
+
+  <section id="admin" hidden style="display:grid;gap:16px">
+    <div class="row"><h1 style="flex:1">מנויים</h1><button id="out" class="alt" style="width:auto">יציאה</button></div>
+    <div id="preview"></div>
+    <form id="issue" class="box">
+      <input id="name" placeholder="שם בעל המנוי" maxlength="40" required>
+      <select id="tier"></select>
+      <input id="exp" type="date" aria-label="תאריך תפוגה" required>
+      <label class="row check"><input id="forever" type="checkbox"> ללא תפוגה</label>
+      <button>הנפקת מנוי</button>
+    </form>
+    <div id="result" class="box" hidden>
+      <b id="resTitle"></b><input id="link" readonly dir="ltr">
+      <div class="row"><button id="copy" type="button">העתקת קישור</button><button id="wa" type="button" class="alt">שליחה בוואטסאפ</button></div>
+    </div>
+    <input id="search" placeholder="חיפוש לפי שם">
+    <div id="list" style="display:grid;gap:10px"></div>
+  </section>
+  <p id="msg" role="status"></p>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey:"AIzaSyB67kmz60F5idLRld-tyw8t0l4tMYOyDYQ",
+  authDomain:"hedva-29517.firebaseapp.com",
+  projectId:"hedva-29517",
+  storageBucket:"hedva-29517.firebasestorage.app",
+  messagingSenderId:"937543187374",
+  appId:"1:937543187374:web:f141d2ae0e4775c32ca63f"
+});
+const db = getFirestore(app), passes = collection(db,"passes");
+const ADMIN = "admin@hedva.app"; // הסיסמה נשמרת רק ב-Firebase Auth
+const TIERS = ["חדווה פאס","חדווה כסף","חדווה גולד","חדווה פרימיום","חדווה מקסימום"];
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+const fail = e => say("הפעולה נכשלה: " + (e.code || e.message));
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const today = () => new Date().toLocaleDateString("en-CA");
+const status = p => p.revoked ? "בוטל" : p.expires && p.expires < today() ? "פג תוקף" : "פעיל";
+const until = p => p.expires ? "בתוקף עד " + p.expires.split("-").reverse().join(".") : "ללא תפוגה";
+const card = p => `<div class="pass t${Number(p.tier)} ${status(p)!=="פעיל"?"off":""}">
+  <b>${TIERS[p.tier]}</b><div><strong>${esc(p.name)}</strong><span>${until(p)} · ${status(p)}</span></div></div>`;
+const linkFor = id => `${location.origin}${location.pathname}?c=${id}`;
+const shareWa = (name,id) => window.open("https://wa.me/?text=" + encodeURIComponent(`${name}, המנוי שלך בחדווה מחכה כאן:\n${linkFor(id)}`), "_blank");
+
+const cardId = new URLSearchParams(location.search).get("c");
+if (cardId) {
+  $("holder").hidden = false;
+  let last;
+  const draw = () => $("myCard").innerHTML = last ? card(last) : "<p>המנוי לא נמצא. בקשו קישור חדש.</p>";
+  onSnapshot(doc(db,"passes",cardId), s => { last = s.data(); draw(); }, fail);
+  setInterval(() => last && draw(), 60000);
+} else admin();
+
+function admin() {
+  const auth = getAuth(app);
+  let all = [], stop, newest;
+  $("tier").innerHTML = TIERS.map((t,i) => `<option value="${i}">${t}</option>`).join("");
+  $("exp").min = today();
+
+  const form = () => ({ name:$("name").value.trim(), tier:+$("tier").value, expires:$("forever").checked ? null : $("exp").value, revoked:false });
+  const preview = () => {
+    $("exp").disabled = $("forever").checked;
+    const p = form();
+    $("preview").innerHTML = card({ ...p, name:p.name || "שם בעל המנוי", expires:p.expires === "" ? null : p.expires });
+  };
+  $("issue").oninput = preview; preview();
+
+  const render = () => {
+    const q = $("search").value.trim();
+    const rows = all.filter(p => p.name.includes(q));
+    $("list").innerHTML = rows.map(p => `<div class="box item" data-id="${p.id}">
+      <div><b>${esc(p.name)}</b><br><small>${TIERS[p.tier]} · ${until(p)} · ${status(p)}</small></div>
+      <div class="row"><input type="date" value="${p.expires || ""}" aria-label="שינוי תפוגה"><button class="alt" data-a="forever">ללא תפוגה</button></div>
+      <div class="row"><button data-a="toggle">${p.revoked ? "החזרה" : "שלילה"}</button><button class="alt" data-a="copy">קישור</button><button class="alt" data-a="wa">וואטסאפ</button><button class="alt" data-a="del">מחיקה</button></div>
+    </div>`).join("") || "<p>אין מנויים להצגה. אפשר להנפיק אחד למעלה.</p>";
+  };
+  $("search").oninput = render;
+
+  const copy = async text => { try { await navigator.clipboard.writeText(text); say("הקישור הועתק"); } catch { prompt("העתיקו את הקישור", text); } };
+
+  $("list").onclick = e => {
+    const a = e.target.dataset.a; if (!a) return;
+    const id = e.target.closest("[data-id]").dataset.id, p = all.find(x => x.id === id), ref = doc(db,"passes",id);
+    if (a === "toggle") updateDoc(ref,{revoked:!p.revoked}).catch(fail);
+    if (a === "forever") updateDoc(ref,{expires:null}).catch(fail);
+    if (a === "del" && confirm(`למחוק את המנוי של ${p.name}?`)) deleteDoc(ref).catch(fail);
+    if (a === "copy") copy(linkFor(id));
+    if (a === "wa") shareWa(p.name,id);
+  };
+  $("list").onchange = e => {
+    if (e.target.type === "date" && e.target.value)
+      updateDoc(doc(db,"passes",e.target.closest("[data-id]").dataset.id),{expires:e.target.value}).catch(fail);
+  };
+
+  $("issue").onsubmit = async e => {
+    e.preventDefault();
+    const p = form(); if (!p.name) return say("כתבו שם");
+    const btn = e.submitter; btn.disabled = true;
+    try {
+      const ref = await addDoc(passes,{ ...p, created:serverTimestamp() });
+      newest = { ...p, id:ref.id };
+      $("result").hidden = false; $("resTitle").textContent = "המנוי של " + p.name + " הונפק";
+      $("link").value = linkFor(ref.id);
+      e.target.reset(); preview(); say("");
+    } catch (err) { fail(err); }
+    btn.disabled = false;
+  };
+  $("copy").onclick = () => copy($("link").value);
+  $("wa").onclick = () => shareWa(newest.name,newest.id);
+
+  $("login").onsubmit = e => {
+    e.preventDefault();
+    signInWithEmailAndPassword(auth,ADMIN,$("pw").value).then(() => say("")).catch(() => say("הכניסה נכשלה. בדקו את הסיסמה."));
+    $("pw").value = "";
+  };
+  $("out").onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, user => {
+    const ok = user?.email === ADMIN;
+    $("login").hidden = ok; $("admin").hidden = !ok;
+    stop?.(); stop = null;
+    if (ok) stop = onSnapshot(query(passes,orderBy("created","desc")), s => { all = s.docs.map(d => ({ id:d.id, ...d.data() })); render(); }, fail);
+    else { all = []; $("list").innerHTML = ""; $("result").hidden = true; }
+  });
+}
+</script>
+</body>
+</html>
