@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>מנויי חדווה</title>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Assistant:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eeeaf6;--ink:#24123f;--panel:#fff;--line:#d9d1ea;--act:#5b2bd9}
 *{box-sizing:border-box;margin:0}
-body{font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:20px 16px 48px;min-height:100vh}
+body{font-family:Assistant,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:20px 16px 48px;min-height:100vh}
 main{max-width:460px;margin:auto;display:grid;gap:16px}
-h1{font-size:28px;font-weight:800}
+h1,.title{font-family:"Suez One",serif;font-weight:400}h1{font-size:28px}
 [hidden]{display:none!important}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
 input,select,button{font:inherit;border-radius:12px;padding:11px 13px;border:1px solid var(--line);background:#fff;color:var(--ink);min-width:0;width:100%}
@@ -19,15 +19,28 @@ button.alt{background:#fff;color:var(--ink);border-color:var(--line)}
 :focus-visible{outline:3px solid #ff9f43;outline-offset:2px}
 .row{display:flex;gap:8px;align-items:center}
 .check input{width:auto}
-.pass{aspect-ratio:1.6;border-radius:22px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;color:var(--fg,#fff);background:var(--card);box-shadow:0 18px 34px -18px #24123f99;position:relative;overflow:hidden}
-.pass::after{content:"ח";position:absolute;left:-8px;bottom:-60px;font-size:220px;font-weight:800;opacity:.13}
-.pass b{font-size:28px;font-weight:800}
-.pass strong{font-size:22px;overflow-wrap:anywhere;display:block}
+.flip{perspective:1100px;cursor:pointer}
+.inner{display:block;position:relative;aspect-ratio:1.586;transition:transform .7s;transform-style:preserve-3d;container-type:inline-size}
+.flip.on .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:5cqw;padding:6cqw 7cqw;display:flex;flex-direction:column;justify-content:space-between;color:var(--fg,#fff);background:var(--card);box-shadow:0 16px 30px -18px #24123fcc,inset 0 0 0 1px #ffffff55;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.front::after{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 0 100%,transparent 0 13px,currentColor 13px 14px);opacity:.09}
+.back{transform:rotateY(180deg)}
+.stripe{display:block;height:11cqw;margin:0 -7cqw;background:#111c}
+.tier{font:400 8.5cqw "Suez One",serif}
+.who{font:400 6.5cqw "Suez One",serif;overflow-wrap:anywhere}
+.chip{width:13cqw;height:10cqw;border-radius:2cqw;background:linear-gradient(90deg,transparent 48%,#7a5a1099 48% 52%,transparent 52%),linear-gradient(transparent 46%,#7a5a1099 46% 54%,transparent 54%),linear-gradient(135deg,#fbe7a1,#c79a2e)}
+.line{display:flex;justify-content:space-between;align-items:end;gap:8px;font-size:4.5cqw}
+.stamp{position:absolute;top:6cqw;left:6cqw;border:2px solid;border-radius:8px;padding:0 3cqw;font-weight:800;font-size:5cqw}
 .t0{--card:linear-gradient(135deg,#0f8b8d,#07575b)}
 .t1{--card:linear-gradient(135deg,#f4f6f8,#a9b2bf 55%,#e3e7ec);--fg:#1f2733}
 .t2{--card:linear-gradient(135deg,#ffe9a3,#d4a12a 55%,#f7d774);--fg:#3b2a00}
 .t3{--card:linear-gradient(135deg,#8d4bff,#3a0f8f)}
 .t4{--card:linear-gradient(125deg,#08060f 35%,#4b1d6e 55%,#0d5c75 70%,#08060f 85%)}
+.t5 .face{--fg:#ffe7a8;border:3px solid transparent;background:radial-gradient(120% 90% at 80% 0,#3b1670,#07040f 65%) padding-box,conic-gradient(from var(--a),#ffd86b,#ff5fa2,#7a5cff,#35e0d0,#ffd86b) border-box;animation:foil 5s linear infinite}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes foil{to{--a:360deg}}
+@media(prefers-reduced-motion:reduce){.inner{transition:none}.t5 .face{animation:none}}
+dialog{border:0;border-radius:18px;padding:18px;margin:auto;width:min(320px,90vw)}dialog::backdrop{background:#100820cc}
 .off{filter:grayscale(1);opacity:.65}
 .item b{overflow-wrap:anywhere}
 small{opacity:.75}
@@ -63,11 +76,12 @@ small{opacity:.75}
     <div id="list" style="display:grid;gap:10px"></div>
   </section>
   <p id="msg" role="status"></p>
+  <dialog id="ask"><form method="dialog" style="display:grid;gap:10px"><b class="title">חדווה פיתוח מוגן</b><input id="pw2" type="password" placeholder="סיסמת אדמין"><button value="ok">אישור</button><button value="no" class="alt">ביטול</button></form></dialog>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
@@ -80,16 +94,24 @@ const app = initializeApp({
 });
 const db = getFirestore(app), passes = collection(db,"passes");
 const ADMIN = "guyre88@gmail.com"; // הסיסמה נשמרת רק ב-Firebase Auth
-const TIERS = ["חדווה פאס","חדווה כסף","חדווה גולד","חדווה פרימיום","חדווה מקסימום"];
+const TIERS = ["חדווה פאס","חדווה כסף","חדווה גולד","חדווה פרימיום","חדווה מקסימום","חדווה פיתוח"];
+const DEV = 5; // לא ניתן להנפקה, רק משינוי ידני ב-Firestore
+const ix = p => { const n = TIERS.indexOf(p.tier); return n >= 0 ? n : Number(p.tier) || 0; };
 const $ = id => document.getElementById(id);
 const say = t => $("msg").textContent = t;
 const fail = e => say("הפעולה נכשלה: " + (e.code || e.message));
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const today = () => new Date().toLocaleDateString("en-CA");
-const status = p => p.revoked ? "בוטל" : p.expires && p.expires < today() ? "פג תוקף" : "פעיל";
-const until = p => p.expires ? "בתוקף עד " + p.expires.split("-").reverse().join(".") : "ללא תפוגה";
-const card = p => `<div class="pass t${Number(p.tier)} ${status(p)!=="פעיל"?"off":""}">
-  <b>${TIERS[p.tier]}</b><div><strong>${esc(p.name)}</strong><span>${until(p)} · ${status(p)}</span></div></div>`;
+const status = p => p.revoked ? "בוטל" : ix(p) !== DEV && p.expires && p.expires < today() ? "פג תוקף" : "פעיל";
+const until = p => ix(p) !== DEV && p.expires ? p.expires.split("-").reverse().join(".") : "ללא תפוגה";
+const flipped = new Set();
+const card = p => { const k = p.id || "preview", ok = status(p) === "פעיל";
+  return `<div class="flip t${ix(p)} ${ok?"":"off"} ${flipped.has(k)?"on":""}" data-k="${k}" role="button" tabindex="0" aria-label="היפוך הכרטיס"><span class="inner">
+  <span class="face front"><span class="tier">${TIERS[ix(p)]}</span><span class="chip"></span><span class="who">${esc(p.name)}</span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
+  <span class="face back"><span class="stripe"></span><span class="line"><span>תוקף<br><span class="who">${until(p)}</span></span><b>${status(p)}</b></span><span class="line"><span>${TIERS[ix(p)]}</span><span dir="ltr">${p.id ? p.id.slice(0,8).toUpperCase() : ""}</span></span></span></span></div>`; };
+const flip = e => { const c = e.target.closest(".flip"); if (!c) return; c.classList.toggle("on") ? flipped.add(c.dataset.k) : flipped.delete(c.dataset.k); };
+document.addEventListener("click", flip);
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".flip")) { e.preventDefault(); flip(e); } });
 const linkFor = id => `${location.origin}${location.pathname}?c=${id}`;
 const shareWa = (name,id) => window.open("https://wa.me/?text=" + encodeURIComponent(`${name}, המנוי שלך בחדווה מחכה כאן:\n${linkFor(id)}`), "_blank");
 
@@ -98,14 +120,14 @@ if (cardId) {
   $("holder").hidden = false;
   let last;
   const draw = () => $("myCard").innerHTML = last ? card(last) : "<p>המנוי לא נמצא. בקשו קישור חדש.</p>";
-  onSnapshot(doc(db,"passes",cardId), s => { last = s.data(); draw(); }, fail);
+  onSnapshot(doc(db,"passes",cardId), s => { last = s.exists() ? { ...s.data(), id:s.id } : null; draw(); }, fail);
   setInterval(() => last && draw(), 60000);
 } else admin();
 
 function admin() {
   const auth = getAuth(app);
   let all = [], stop, newest;
-  $("tier").innerHTML = TIERS.map((t,i) => `<option value="${i}">${t}</option>`).join("");
+  $("tier").innerHTML = TIERS.slice(0,DEV).map((t,i) => `<option value="${i}">${t}</option>`).join("");
   $("exp").min = today();
 
   const form = () => ({ name:$("name").value.trim(), tier:+$("tier").value, expires:$("forever").checked ? null : $("exp").value, revoked:false });
@@ -118,10 +140,9 @@ function admin() {
 
   const render = () => {
     const q = $("search").value.trim();
-    const rows = all.filter(p => p.name.includes(q));
-    $("list").innerHTML = rows.map(p => `<div class="box item" data-id="${p.id}">
-      <div><b>${esc(p.name)}</b><br><small>${TIERS[p.tier]} · ${until(p)} · ${status(p)}</small></div>
-      <div class="row"><input type="date" value="${p.expires || ""}" aria-label="שינוי תפוגה"><button class="alt" data-a="forever">ללא תפוגה</button></div>
+    const rows = all.filter(p => String(p.name).includes(q));
+    $("list").innerHTML = rows.map(p => `<div class="item" data-id="${p.id}" style="display:grid;gap:8px;margin-bottom:12px">${card(p)}
+      ${ix(p) === DEV ? "" : `<div class="row"><input type="date" value="${p.expires || ""}" aria-label="שינוי תפוגה"><button class="alt" data-a="forever">ללא תפוגה</button></div>`}
       <div class="row"><button data-a="toggle">${p.revoked ? "החזרה" : "שלילה"}</button><button class="alt" data-a="copy">קישור</button><button class="alt" data-a="wa">וואטסאפ</button><button class="alt" data-a="del">מחיקה</button></div>
     </div>`).join("") || "<p>אין מנויים להצגה. אפשר להנפיק אחד למעלה.</p>";
   };
@@ -129,12 +150,22 @@ function admin() {
 
   const copy = async text => { try { await navigator.clipboard.writeText(text); say("הקישור הועתק"); } catch { prompt("העתיקו את הקישור", text); } };
 
-  $("list").onclick = e => {
+  const unlock = p => ix(p) !== DEV ? Promise.resolve(true) : new Promise(done => {
+    const d = $("ask"); d.returnValue = ""; $("pw2").value = "";
+    d.onclose = async () => {
+      if (d.returnValue !== "ok") return done(false);
+      try { await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(ADMIN,$("pw2").value)); await auth.currentUser.getIdToken(true); done(true); }
+      catch { say("הסיסמה לא אושרה"); done(false); }
+    };
+    d.showModal();
+  });
+
+  $("list").onclick = async e => {
     const a = e.target.dataset.a; if (!a) return;
     const id = e.target.closest("[data-id]").dataset.id, p = all.find(x => x.id === id), ref = doc(db,"passes",id);
-    if (a === "toggle") updateDoc(ref,{revoked:!p.revoked}).catch(fail);
+    if (a === "toggle" && await unlock(p)) updateDoc(ref,{revoked:!p.revoked}).catch(fail);
     if (a === "forever") updateDoc(ref,{expires:null}).catch(fail);
-    if (a === "del" && confirm(`למחוק את המנוי של ${p.name}?`)) deleteDoc(ref).catch(fail);
+    if (a === "del" && confirm(`למחוק את המנוי של ${p.name}?`) && await unlock(p)) deleteDoc(ref).catch(fail);
     if (a === "copy") copy(linkFor(id));
     if (a === "wa") shareWa(p.name,id);
   };
