@@ -50,23 +50,15 @@ button.alt{background:#ffffff12;color:var(--ink);font-weight:600}
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes foil{to{--a:360deg}}
 @keyframes sweep{0%,40%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
-@media(prefers-reduced-motion:reduce){.inner,.flip{transition:none}.t5 .face,dialog{border:1px solid var(--line);border-radius:22px;padding:20px;margin:auto;width:min(320px,90vw);background:#1b1430;color:var(--ink)}dialog::backdrop{background:#05030ccc;backdrop-filter:blur(6px)}
-#holder:not(.open)::after,#holder:not(.open) #myCard{display:none}
-.open #gift{display:none}
+@media(prefers-reduced-motion:reduce){.inner{transition:none}}
+dialog{border:1px solid var(--line);border-radius:22px;padding:20px;margin:auto;width:min(320px,90vw);background:#1b1430;color:var(--ink)}dialog::backdrop{background:#05030ccc;backdrop-filter:blur(6px)}
 #myCard{animation:deal 1.3s cubic-bezier(.2,1.1,.3,1)}
 @keyframes deal{from{opacity:0;transform:translateY(120px) rotateY(-220deg) scale(.5)}}
-#gift{position:relative;aspect-ratio:1.45;border-radius:18px;border:0;background:linear-gradient(160deg,#3a2568,#1a1033);box-shadow:0 30px 60px -24px #000,inset 0 0 0 1px #e9c46a66}
-#gift i{position:absolute;inset:0 0 40%;background:linear-gradient(#4b3184,#2b1b52);clip-path:polygon(0 0,100% 0,50% 100%);border-radius:18px 18px 0 0}
-#gift b{position:absolute;top:60%;left:50%;translate:-50% -50%;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font:400 42px "Frank Ruhl Libre",serif;color:#5a3b00;background:radial-gradient(circle at 35% 30%,#fff1b8,#d6a43e 60%,#8d6212);box-shadow:0 0 0 7px #d6a43e55,0 8px 20px #0009;animation:beat 1.8s ease-in-out infinite}
-#gift span{position:absolute;bottom:14px;inset-inline:0;color:#f6efe2}
-@keyframes beat{50%{scale:1.09}}
-.bit{position:fixed;left:50%;top:50%;width:8px;height:14px;border-radius:2px;pointer-events:none}
 .picks{display:flex;flex-wrap:wrap;gap:8px}
 .picks button{flex:1 0 30%;background:var(--c);color:var(--f,#fff);padding:14px 4px;opacity:.5}
 .picks button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px #0e0a1a,0 0 0 4px var(--gold)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:14px}
 .stats b{display:block;font:400 30px "Frank Ruhl Libre",serif;color:var(--gold)}
-@media(prefers-reduced-motion:reduce){#myCard,#gift b{animation:none}}
 body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
 .face{border-radius:4.5cqw;padding:7cqw 8cqw;box-shadow:0 22px 34px -22px #000,0 8px 24px -16px var(--glow),inset 0 1px 0 #ffffff55}
 .face::before{content:"";position:absolute;inset:2.6cqw;border:1px solid var(--foil);border-radius:2.6cqw;opacity:.55;pointer-events:none}
@@ -88,14 +80,18 @@ body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
 .picks button{background:var(--c)}
 #myCard{animation:appear .6s ease-out}
 @keyframes appear{from{opacity:0;transform:translateY(14px)}}
-#gift b{animation:none}
 @media(prefers-reduced-motion:reduce){#myCard{animation:none}}
+.line{align-items:center}.front>.line:first-of-type{align-items:baseline}
+.brand{font-size:7cqw;font-weight:900}
+.num{font-size:4.2cqw;letter-spacing:.5cqw;opacity:.75;white-space:nowrap}
+.ico{width:9cqw;height:9cqw;fill:none;stroke:var(--foil);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.crown{width:15cqw;height:15cqw;filter:drop-shadow(0 0 6px #f8dc8c)}
+.chip{box-shadow:inset 0 0 0 1px #6b4c08aa,0 1px 3px #0006}
 </style>
 </head>
 <body>
 <main>
   <section id="holder" hidden>
-    <button id="gift" type="button"><i></i><b>ח</b><span>מחכה לך מנוי. לחצו על החותם</span></button>
     <div id="myCard"></div>
   </section>
 
@@ -155,14 +151,16 @@ const flipped = new Set();
 const many = (n, f) => Array.from({ length:n }, (_, i) => f(i)).join("");
 // דוגמת גיליוֹש (חריטה כמו בשטרות): [עלים, עומק, שכבות]
 const rose = ([k, depth, layers]) => Array.from({ length:layers }, (_, j) => "<path d='M" + Array.from({ length:241 }, (_, i) => {
-  const t = i/240*2*Math.PI, r = 118 - j*5 + depth*Math.cos(k*t + j*.45);
-  return (70 + r*Math.cos(t)).toFixed(1) + " " + (101 + r*Math.sin(t)).toFixed(1);
+  const t = i/240*2*Math.PI, r = 84 - j*3 + depth*.6*Math.cos(k*t + j*.45);
+  return (86 + r*Math.cos(t)).toFixed(1) + " " + (101 + r*Math.sin(t)).toFixed(1);
 }).join("L") + "Z'/>").join("");
 const ART = [[8,10,7],[12,12,9],[16,16,11],[10,26,12],[14,32,14],[7,40,18]].map(rose);
+const WAVES = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8q3 4 0 8M11 6q5 6 0 12M15 4q7 8 0 16"/></svg>';
+const CROWN = '<svg class="ico crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17L2 6l6 5 4-8 4 8 6-5-2 11zM4 21h16"/></svg>';
 const art = n => `<svg class="art" viewBox="0 0 320 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[n]}</svg>`;
 const card = p => { const k = p.id || "preview", n = ix(p), ok = status(p) === "פעיל";
   return `<div class="flip t${n} ${ok?"":"off"} ${flipped.has(k)?"on":""}" data-k="${k}" role="button" tabindex="0" aria-label="היפוך הכרטיס"><span class="inner">
-  <span class="face front">${art(n)}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="chip"></span><span class="who">${esc(p.name)}</span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
+  <span class="face front">${art(n)}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="line"><span class="chip"></span>${n === DEV ? CROWN : WAVES}</span><span class="line"><span class="who">${esc(p.name)}</span><span class="num" dir="ltr">${p.id ? "•••• " + p.id.slice(-4).toUpperCase() : "••••"}</span></span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
   <span class="face back">${art(n)}<span class="stripe"></span><span class="line"><span>תוקף<br><span class="who">${until(p)}</span></span><b>${status(p)}</b></span><span class="line"><span>${TIERS[n]}</span><span dir="ltr">${p.id ? p.id.slice(0,8).toUpperCase() : ""}</span></span></span></span></div>`; };
 const flip = e => { const c = e.target.closest(".flip"); if (!c) return; c.classList.toggle("on") ? flipped.add(c.dataset.k) : flipped.delete(c.dataset.k); };
 document.addEventListener("click", flip);
@@ -177,7 +175,6 @@ if (cardId) {
   const draw = () => $("myCard").innerHTML = last ? card(last) : "<p>המנוי לא נמצא. בקשו קישור חדש.</p>";
   onSnapshot(doc(db,"passes",cardId), s => { last = s.exists() ? { ...s.data(), id:s.id } : null; draw(); }, fail);
   setInterval(() => last && draw(), 60000);
-  $("gift").onclick = () => $("holder").classList.add("open");
 } else admin();
 
 function admin() {
