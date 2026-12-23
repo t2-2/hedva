@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>מנויי חדווה</title>
-<link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Assistant:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;900&family=Assistant:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#f6efe2;--line:#ffffff1f;--gold:#e9c46a}
 *{box-sizing:border-box;margin:0}
 body{font-family:Assistant,system-ui,sans-serif;color:var(--ink);color-scheme:dark;padding:24px 16px 56px;min-height:100vh;background:radial-gradient(90% 50% at 50% 0,#35205c,transparent),#0e0a1a}
 main{max-width:440px;margin:auto;display:grid;gap:18px}
-h1,.title{font-family:"Suez One",serif;font-weight:400}h1{font-size:32px}
+h1,.title{font-family:"Frank Ruhl Libre",serif;font-weight:400}h1{font-size:32px}
 [hidden]{display:none!important}
 #holder{min-height:80vh;align-content:center;display:grid}
 #holder::after{content:"הקישו על הכרטיס כדי להפוך";text-align:center;opacity:.55;margin-top:30px}
@@ -23,7 +23,7 @@ button.alt{background:#ffffff12;color:var(--ink);font-weight:600}
 .row{display:flex;gap:8px;align-items:center}.row button{padding-inline:8px}
 .check input{width:auto}
 .item{margin-bottom:14px}
-.flip{perspective:1100px;cursor:pointer;touch-action:pan-y;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s;-webkit-tap-highlight-color:transparent;user-select:none}
+.flip{perspective:1100px;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;user-select:none}
 .inner{display:block;position:relative;aspect-ratio:1.586;container-type:inline-size;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
 .flip.on .inner{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:5.5cqw;padding:6cqw 7cqw;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;color:var(--fg,#fff);background:var(--card);box-shadow:0 26px 40px -22px var(--glow),inset 0 1px 0 #fff9,inset 0 0 0 1px #ffffff40;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -33,8 +33,8 @@ button.alt{background:#ffffff12;color:var(--ink);font-weight:600}
 .back{transform:rotateY(180deg)}
 .stripe{height:12cqw;margin:0 -7cqw;background:linear-gradient(#000d,#222d,#000d)}
 .line{display:flex;justify-content:space-between;align-items:end;gap:8px;font-size:4.5cqw}
-.tier{font:400 9cqw/1.1 "Suez One",serif;text-shadow:0 1px 0 var(--emb)}
-.who{font:400 6.5cqw "Suez One",serif;text-shadow:0 1px 0 var(--emb);overflow-wrap:anywhere}
+.tier{font:400 9cqw/1.1 "Frank Ruhl Libre",serif;text-shadow:0 1px 0 var(--emb)}
+.who{font:400 6.5cqw "Frank Ruhl Libre",serif;text-shadow:0 1px 0 var(--emb);overflow-wrap:anywhere}
 .chip{width:13cqw;height:10cqw;border-radius:2.2cqw;background:repeating-linear-gradient(90deg,transparent 0 3.6cqw,#6b4c0888 3.6cqw 3.9cqw),linear-gradient(transparent 47%,#6b4c0888 47% 53%,transparent 53%),linear-gradient(135deg,#fff1b8,#b8861f)}
 .lvl{letter-spacing:1cqw;font-size:4cqw;white-space:nowrap}
 .stamp{position:absolute;top:40%;left:8cqw;transform:rotate(-12deg);border:3px double;border-radius:8px;padding:0 4cqw;font-weight:800;font-size:7cqw;background:#000a;color:#fff}
@@ -47,21 +47,17 @@ button.alt{background:#ffffff12;color:var(--ink);font-weight:600}
 .t5{--glow:#ffd86b;--emb:#000}
 .t5 .face{--fg:#ffe7a8;border:3px solid transparent;background:radial-gradient(120% 90% at 80% 0,#43197a,#07040f 65%) padding-box,conic-gradient(from var(--a),#ffd86b,#ff5fa2,#7a5cff,#35e0d0,#ffd86b) border-box;animation:foil 5s linear infinite}
 .t5 .art{opacity:.55}
-.t5 .front::before{content:"";position:absolute;inset:-50%;background:linear-gradient(110deg,transparent 45%,#ffe7a844 50%,transparent 55%);animation:sweep 4s ease-in-out infinite}
 @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes foil{to{--a:360deg}}
 @keyframes sweep{0%,40%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
-@media(prefers-reduced-motion:reduce){.inner,.flip{transition:none}.t5 .face,.t5 .front::before{animation:none}}
-dialog{border:1px solid var(--line);border-radius:22px;padding:20px;margin:auto;width:min(320px,90vw);background:#1b1430;color:var(--ink)}dialog::backdrop{background:#05030ccc;backdrop-filter:blur(6px)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:radial-gradient(#ffffff55 1px,transparent 1.5px),radial-gradient(#e9c46a44 1px,transparent 1.5px);background-size:97px 113px,151px 137px;background-position:0 0,40px 60px}
-.t2 .face::before,.t3 .face::before,.t4 .face::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#ff5fa2 40%,#ffe66d 47%,#3dffd0 54%,#7a8cff 61%,transparent 75%);background-size:260% 100%;background-position:var(--x,15%) 0;mix-blend-mode:color-dodge;opacity:.3}
+@media(prefers-reduced-motion:reduce){.inner,.flip{transition:none}.t5 .face,dialog{border:1px solid var(--line);border-radius:22px;padding:20px;margin:auto;width:min(320px,90vw);background:#1b1430;color:var(--ink)}dialog::backdrop{background:#05030ccc;backdrop-filter:blur(6px)}
 #holder:not(.open)::after,#holder:not(.open) #myCard{display:none}
 .open #gift{display:none}
 #myCard{animation:deal 1.3s cubic-bezier(.2,1.1,.3,1)}
 @keyframes deal{from{opacity:0;transform:translateY(120px) rotateY(-220deg) scale(.5)}}
 #gift{position:relative;aspect-ratio:1.45;border-radius:18px;border:0;background:linear-gradient(160deg,#3a2568,#1a1033);box-shadow:0 30px 60px -24px #000,inset 0 0 0 1px #e9c46a66}
 #gift i{position:absolute;inset:0 0 40%;background:linear-gradient(#4b3184,#2b1b52);clip-path:polygon(0 0,100% 0,50% 100%);border-radius:18px 18px 0 0}
-#gift b{position:absolute;top:60%;left:50%;translate:-50% -50%;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font:400 42px "Suez One",serif;color:#5a3b00;background:radial-gradient(circle at 35% 30%,#fff1b8,#d6a43e 60%,#8d6212);box-shadow:0 0 0 7px #d6a43e55,0 8px 20px #0009;animation:beat 1.8s ease-in-out infinite}
+#gift b{position:absolute;top:60%;left:50%;translate:-50% -50%;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font:400 42px "Frank Ruhl Libre",serif;color:#5a3b00;background:radial-gradient(circle at 35% 30%,#fff1b8,#d6a43e 60%,#8d6212);box-shadow:0 0 0 7px #d6a43e55,0 8px 20px #0009;animation:beat 1.8s ease-in-out infinite}
 #gift span{position:absolute;bottom:14px;inset-inline:0;color:#f6efe2}
 @keyframes beat{50%{scale:1.09}}
 .bit{position:fixed;left:50%;top:50%;width:8px;height:14px;border-radius:2px;pointer-events:none}
@@ -69,8 +65,31 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:radia
 .picks button{flex:1 0 30%;background:var(--c);color:var(--f,#fff);padding:14px 4px;opacity:.5}
 .picks button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px #0e0a1a,0 0 0 4px var(--gold)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:14px}
-.stats b{display:block;font:400 30px "Suez One",serif;color:var(--gold)}
+.stats b{display:block;font:400 30px "Frank Ruhl Libre",serif;color:var(--gold)}
 @media(prefers-reduced-motion:reduce){#myCard,#gift b{animation:none}}
+body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
+.face{border-radius:4.5cqw;padding:7cqw 8cqw;box-shadow:0 22px 34px -22px #000,0 8px 24px -16px var(--glow),inset 0 1px 0 #ffffff55}
+.face::before{content:"";position:absolute;inset:2.6cqw;border:1px solid var(--foil);border-radius:2.6cqw;opacity:.55;pointer-events:none}
+.face::after{background:linear-gradient(125deg,#ffffff40,transparent 38% 70%,#00000040)}
+.art{stroke:var(--foil);stroke-width:.55;opacity:.45}
+.brand{font:500 6cqw "Frank Ruhl Libre",serif;color:var(--foil)}
+.tier{font-weight:900;font-size:11cqw;color:var(--foil);text-shadow:none}
+.who{font-weight:500;text-shadow:none}
+.chip{width:12cqw;height:9cqw}
+.t0{--card:linear-gradient(150deg,#0f5257,#062a30);--fg:#eafffb;--foil:#8fe3d4;--glow:#2dd4bf}
+.t1{--card:linear-gradient(150deg,#eceef1,#b9c0ca 60%,#d9dde3);--fg:#222a35;--foil:#4a5564;--glow:#cbd5e1}
+.t2{--card:linear-gradient(150deg,#e8cc7f,#b58a2e 60%,#d9b65c);--fg:#2e2000;--foil:#4a3500;--glow:#e9c46a}
+.t3{--card:linear-gradient(150deg,#46206e,#1d0b36);--fg:#f5ecff;--foil:#d9b8ff;--glow:#a855f7}
+.t4{--card:linear-gradient(150deg,#1c1c20,#050506);--fg:#f4ede0;--foil:#e0b98a;--glow:#e0b98a}
+.t5{--foil:#f8dc8c}
+.t5 .face{animation:none;--fg:#fff4d2;border:0;background:radial-gradient(90% 120% at 22% 50%,#5a1f4f,#1a0a26 50%,#050308)}
+.t5 .face::before{border-width:2px;opacity:1;box-shadow:0 0 0 3px #0008,0 0 0 4px var(--foil)}
+.t5 .art{opacity:.7}
+.picks button{background:var(--c)}
+#myCard{animation:appear .6s ease-out}
+@keyframes appear{from{opacity:0;transform:translateY(14px)}}
+#gift b{animation:none}
+@media(prefers-reduced-motion:reduce){#myCard{animation:none}}
 </style>
 </head>
 <body>
@@ -134,27 +153,17 @@ const status = p => p.revoked ? "בוטל" : ix(p) !== DEV && p.expires && p.exp
 const until = p => ix(p) !== DEV && p.expires ? p.expires.split("-").reverse().join(".") : "ללא תפוגה";
 const flipped = new Set();
 const many = (n, f) => Array.from({ length:n }, (_, i) => f(i)).join("");
-const ART = [
-  many(14, i => `<path d="M-10 ${40+i*13}Q70 ${i*13} 160 ${40+i*13}T330 ${40+i*13}"/>`),
-  many(60, i => `<path d="M${i*9-200} 202L${i*9} 0"/>`),
-  many(36, i => `<path d="M60 90L${60+400*Math.cos(i*Math.PI/18)} ${90+400*Math.sin(i*Math.PI/18)}"/>`),
-  many(48, i => `<path d="M${i%8*46-20+(i/8|0)%2*23} ${(i/8|0)*40}l23-20 23 20-23 20z"/>`),
-  many(9, i => `<ellipse cx="70" cy="95" rx="${30+i*24}" ry="${12+i*11}" transform="rotate(-18 70 95)"/>`),
-  many(24, i => `<circle cx="80" cy="96" r="${62+i%2*5}" stroke-dasharray="1 ${5+i%5}" transform="rotate(${i*15} 80 96)"/>`) + '<path stroke-width="3" d="M42 120L34 68l26 22 20-36 20 36 26-22-8 52zM42 132h76"/>'
-];
+// דוגמת גיליוֹש (חריטה כמו בשטרות): [עלים, עומק, שכבות]
+const rose = ([k, depth, layers]) => Array.from({ length:layers }, (_, j) => "<path d='M" + Array.from({ length:241 }, (_, i) => {
+  const t = i/240*2*Math.PI, r = 118 - j*5 + depth*Math.cos(k*t + j*.45);
+  return (70 + r*Math.cos(t)).toFixed(1) + " " + (101 + r*Math.sin(t)).toFixed(1);
+}).join("L") + "Z'/>").join("");
+const ART = [[8,10,7],[12,12,9],[16,16,11],[10,26,12],[14,32,14],[7,40,18]].map(rose);
 const art = n => `<svg class="art" viewBox="0 0 320 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[n]}</svg>`;
 const card = p => { const k = p.id || "preview", n = ix(p), ok = status(p) === "פעיל";
   return `<div class="flip t${n} ${ok?"":"off"} ${flipped.has(k)?"on":""}" data-k="${k}" role="button" tabindex="0" aria-label="היפוך הכרטיס"><span class="inner">
-  <span class="face front">${art(n)}<span class="line"><span class="tier">${TIERS[n]}</span><span class="lvl" aria-hidden="true">${"★".repeat(n+1)}</span></span><span class="chip"></span><span class="who">${esc(p.name)}</span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
+  <span class="face front">${art(n)}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="chip"></span><span class="who">${esc(p.name)}</span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
   <span class="face back">${art(n)}<span class="stripe"></span><span class="line"><span>תוקף<br><span class="who">${until(p)}</span></span><b>${status(p)}</b></span><span class="line"><span>${TIERS[n]}</span><span dir="ltr">${p.id ? p.id.slice(0,8).toUpperCase() : ""}</span></span></span></span></div>`; };
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-document.addEventListener("pointermove", e => {
-  const c = e.target.closest(".flip"); if (!c || still.matches) return;
-  const r = c.getBoundingClientRect(), x = (e.clientX-r.left)/r.width, y = (e.clientY-r.top)/r.height;
-  for (const [key,v] of [["--x",x*100+"%"],["--y",y*100+"%"],["--rx",(.5-y)*12+"deg"],["--ry",(x-.5)*14+"deg"]]) c.style.setProperty(key,v);
-});
-const rest = e => { const c = e.target.closest(".flip"); if (c && !c.contains(e.relatedTarget)) c.removeAttribute("style"); };
-for (const t of ["pointerout","pointerup","pointercancel"]) document.addEventListener(t, rest);
 const flip = e => { const c = e.target.closest(".flip"); if (!c) return; c.classList.toggle("on") ? flipped.add(c.dataset.k) : flipped.delete(c.dataset.k); };
 document.addEventListener("click", flip);
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".flip")) { e.preventDefault(); flip(e); } });
@@ -168,23 +177,7 @@ if (cardId) {
   const draw = () => $("myCard").innerHTML = last ? card(last) : "<p>המנוי לא נמצא. בקשו קישור חדש.</p>";
   onSnapshot(doc(db,"passes",cardId), s => { last = s.exists() ? { ...s.data(), id:s.id } : null; draw(); }, fail);
   setInterval(() => last && draw(), 60000);
-  const tilt = e => {
-    const c = document.querySelector("#myCard .flip"); if (!c || e.gamma == null || still.matches) return;
-    const g = Math.max(-25,Math.min(25,e.gamma)), b = Math.max(-25,Math.min(25,e.beta-45));
-    c.style.setProperty("--ry",g/2+"deg"); c.style.setProperty("--rx",-b/2+"deg");
-    c.style.setProperty("--x",50+g*2+"%"); c.style.setProperty("--y",50+b*2+"%");
-  };
-  $("gift").onclick = async () => {
-    $("holder").classList.add("open");
-    if (!still.matches) for (let i = 0; i < 70; i++) {
-      const d = document.body.appendChild(document.createElement("i")); d.className = "bit";
-      d.style.background = ["#e9c46a","#fff1b8","#8b5cf6","#35e0d0","#ff5fa2"][i%5];
-      const a = Math.random()*6.28, r = 90 + Math.random()*260;
-      d.animate([{transform:"none",opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r+160}px) rotate(${r*3}deg)`,opacity:0}],{duration:1200+Math.random()*900,easing:"cubic-bezier(.1,.7,.4,1)"}).onfinish = () => d.remove();
-    }
-    try { if (await window.DeviceOrientationEvent?.requestPermission?.() === "denied") return; } catch {}
-    addEventListener("deviceorientation", tilt);
-  };
+  $("gift").onclick = () => $("holder").classList.add("open");
 } else admin();
 
 function admin() {
@@ -192,7 +185,7 @@ function admin() {
   let all = [], stop, newest;
   $("tier").innerHTML = TIERS.slice(0,DEV).map((t,i) => `<option value="${i}">${t}</option>`).join("");
   $("exp").min = today();
-  const LOOK = [["#0f766e"],["#c3cbd8","#1c2533"],["#d9a62e","#3a2700"],["#6d28d9"],["#1b0f26"]];
+  const LOOK = [["#0f5257"],["#c3c9d2","#222a35"],["#c29a40","#2e2000"],["#46206e"],["#1c1c20","#e0b98a"]];
   $("picks").innerHTML = LOOK.map(([c,f],i) => `<button type="button" data-t="${i}" style="--c:${c};--f:${f||"#fff"}">${TIERS[i].replace("חדווה ","")}</button>`).join("");
   $("picks").onclick = e => { const t = e.target.dataset.t; if (t !== undefined) { $("tier").value = t; preview(); } };
 
