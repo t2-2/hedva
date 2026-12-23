@@ -201,7 +201,7 @@ function admin() {
     const live = all.filter(p => status(p) === "פעיל").length;
     $("list").innerHTML = `<div class="box stats"><span><b>${all.length}</b>הונפקו</span><span><b>${live}</b>פעילים</span><span><b>${all.length-live}</b>לא פעילים</span></div>` + (rows.map(p => `<div class="item" data-id="${p.id}" style="display:grid;gap:8px;margin-bottom:12px">${card(p)}
       ${ix(p) === DEV ? "" : `<div class="row"><input type="date" value="${p.expires || ""}" aria-label="שינוי תפוגה"><button class="alt" data-a="forever">ללא תפוגה</button></div>`}
-      ${ix(p) < DEV-1 ? `<select data-up aria-label="שדרוג דרגה"><option value="">העלאת דרגה…</option>${TIERS.slice(ix(p)+1,DEV).map((t,i) => `<option value="${ix(p)+1+i}">${t}</option>`).join("")}</select>` : ""}
+      ${ix(p) === DEV ? "" : `<select data-up aria-label="שינוי דרגה"><option value="">שינוי דרגה…</option>${TIERS.slice(0,DEV).map((t,i) => i === ix(p) ? "" : `<option value="${i}">${i > ix(p) ? "▲ העלאה" : "▼ הורדה"} ל${t}</option>`).join("")}</select>`}
       <div class="row"><button data-a="toggle">${p.revoked ? "החזרה" : "שלילה"}</button><button class="alt" data-a="copy">קישור</button><button class="alt" data-a="wa">וואטסאפ</button><button class="alt" data-a="del">מחיקה</button></div>
     </div>`).join("") || "<p>אין מנויים להצגה. אפשר להנפיק אחד למעלה.</p>");
   };
@@ -231,7 +231,7 @@ function admin() {
   $("list").onchange = e => {
     if (e.target.matches("[data-up]") && e.target.value) {
       const id = e.target.closest("[data-id]").dataset.id, p = all.find(x => x.id === id), to = +e.target.value;
-      if (confirm(`להעלות את ${p.name} ל${TIERS[to]}?`)) updateDoc(doc(db,"passes",id),{tier:to}).then(() => say("הדרגה עודכנה")).catch(fail);
+      if (confirm(`${to > ix(p) ? "להעלות" : "להוריד"} את ${p.name} ל${TIERS[to]}?`)) updateDoc(doc(db,"passes",id),{tier:to}).then(() => say("הדרגה עודכנה")).catch(fail);
       else e.target.value = "";
       return;
     }
