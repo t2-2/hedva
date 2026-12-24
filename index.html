@@ -87,6 +87,12 @@ body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
 .ico{width:9cqw;height:9cqw;fill:none;stroke:var(--foil);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .crown{width:15cqw;height:15cqw;filter:drop-shadow(0 0 6px #f8dc8c)}
 .chip{box-shadow:inset 0 0 0 1px #6b4c08aa,0 1px 3px #0006}
+.t6{--foil:#1b4f72;--fg:#0c2a40;--glow:#9be8ff;--card:conic-gradient(from 200deg at 70% 30%,#fff,#bfeaff,#f3d9ff,#fff,#c6fff0,#dbe4ff,#fff)}
+.t6 .face{box-shadow:0 0 26px -4px #9be8ff,inset 0 0 0 2px #fff}
+.front>.spark{position:absolute;width:5cqw;height:5cqw;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 3px #3cc8ff);animation:twinkle 2.4s ease-in-out infinite}
+.gem{width:15cqw;height:15cqw;fill:#8fdcff55}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.front>.spark{animation:none}}
 </style>
 </head>
 <body>
@@ -104,6 +110,7 @@ body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
   <section id="admin" hidden style="display:grid;gap:16px">
     <div class="row"><h1 style="flex:1">מנויים</h1><button id="out" class="alt" style="width:auto">יציאה</button></div>
     <div id="preview"></div>
+    <div id="reqs" class="box" hidden></div>
     <form id="issue" class="box">
       <input id="name" placeholder="שם בעל המנוי" maxlength="40" required>
       <div id="picks" class="picks" role="group" aria-label="סוג המנוי"></div><select id="tier" hidden></select>
@@ -119,13 +126,12 @@ body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
     <div id="list" style="display:grid;gap:10px"></div>
   </section>
   <p id="msg" role="status"></p>
-  <dialog id="ask"><form method="dialog" style="display:grid;gap:10px"><b class="title">חדווה פיתוח מוגן</b><input id="pw2" type="password" placeholder="סיסמת אדמין"><button value="ok">אישור</button><button value="no" class="alt">ביטול</button></form></dialog>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, setDoc, writeBatch, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey:"AIzaSyB67kmz60F5idLRld-tyw8t0l4tMYOyDYQ",
@@ -136,8 +142,10 @@ const app = initializeApp({
   appId:"1:937543187374:web:f141d2ae0e4775c32ca63f"
 });
 const db = getFirestore(app), passes = collection(db,"passes");
-const ADMIN = "guyre88@gmail.com"; // הסיסמה נשמרת רק ב-Firebase Auth
-const TIERS = ["חדווה פאס","חדווה כסף","חדווה גולד","חדווה פרימיום","חדווה מקסימום","חדווה פיתוח"];
+const OWNER = "guyre88@gmail.com", MANAGER = "admin@hedva.app"; // הסיסמה נשמרת רק ב-Firebase Auth
+const TIERS = ["חדווה פאס","חדווה כסף","חדווה גולד","חדווה פרימיום","חדווה מקסימום","חדווה פיתוח","חדווה דיימונד"];
+const DIA = 6, ISSUE = [0,1,2,3,4,DIA];
+const rank = i => i === DIA ? 4.5 : i; // פיתוח תמיד הכי גבוה
 const DEV = 5; // לא ניתן להנפקה, רק משינוי ידני ב-Firestore
 const ix = p => { const n = TIERS.indexOf(p.tier); return n >= 0 ? n : Number(p.tier) || 0; };
 const $ = id => document.getElementById(id);
@@ -155,12 +163,15 @@ const rose = ([k, depth, layers]) => Array.from({ length:layers }, (_, j) => "<p
   return (86 + r*Math.cos(t)).toFixed(1) + " " + (101 + r*Math.sin(t)).toFixed(1);
 }).join("L") + "Z'/>").join("");
 const ART = [[8,10,7],[12,12,9],[16,16,11],[10,26,12],[14,32,14],[7,40,18]].map(rose);
+ART[6] = many(40, i => { const x = i%8*46-20, y = (i/8|0)*46-10; return `<path d="M${x} ${y}l46 0-23 28zM${x+23} ${y+28}l-23 18M${x+23} ${y+28}l23 18M${x} ${y}v46h46v-46"/>`; });
+const GEM = '<svg class="ico gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3L7 9l5 12 5-12-2-6"/></svg>';
+const SPARKS = many(16, i => `<i class="spark" style="left:${(i*37+7)%94}%;top:${(i*53+11)%88}%;animation-delay:${-i*.37}s"></i>`);
 const WAVES = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8q3 4 0 8M11 6q5 6 0 12M15 4q7 8 0 16"/></svg>';
 const CROWN = '<svg class="ico crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17L2 6l6 5 4-8 4 8 6-5-2 11zM4 21h16"/></svg>';
 const art = n => `<svg class="art" viewBox="0 0 320 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[n]}</svg>`;
 const card = p => { const k = p.id || "preview", n = ix(p), ok = status(p) === "פעיל";
   return `<div class="flip t${n} ${ok?"":"off"} ${flipped.has(k)?"on":""}" data-k="${k}" role="button" tabindex="0" aria-label="היפוך הכרטיס"><span class="inner">
-  <span class="face front">${art(n)}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="line"><span class="chip"></span>${n === DEV ? CROWN : WAVES}</span><span class="line"><span class="who">${esc(p.name)}</span><span class="num" dir="ltr">${p.id ? "•••• " + p.id.slice(-4).toUpperCase() : "••••"}</span></span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
+  <span class="face front">${art(n)}${n === DIA ? SPARKS : ""}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="line"><span class="chip"></span>${n === DEV ? CROWN : n === DIA ? GEM : WAVES}</span><span class="line"><span class="who">${esc(p.name)}</span><span class="num" dir="ltr">${p.id ? "•••• " + p.id.slice(-4).toUpperCase() : "••••"}</span></span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
   <span class="face back">${art(n)}<span class="stripe"></span><span class="line"><span>תוקף<br><span class="who">${until(p)}</span></span><b>${status(p)}</b></span><span class="line"><span>${TIERS[n]}</span><span dir="ltr">${p.id ? p.id.slice(0,8).toUpperCase() : ""}</span></span></span></span></div>`; };
 const flip = e => { const c = e.target.closest(".flip"); if (!c) return; c.classList.toggle("on") ? flipped.add(c.dataset.k) : flipped.delete(c.dataset.k); };
 document.addEventListener("click", flip);
@@ -179,11 +190,11 @@ if (cardId) {
 
 function admin() {
   const auth = getAuth(app);
-  let all = [], stop, newest;
-  $("tier").innerHTML = TIERS.slice(0,DEV).map((t,i) => `<option value="${i}">${t}</option>`).join("");
+  let all = [], stop, stopReq, newest, pending = [], owner = false;
+  $("tier").innerHTML = ISSUE.map(i => `<option value="${i}">${TIERS[i]}</option>`).join("");
   $("exp").min = today();
-  const LOOK = [["#0f5257"],["#c3c9d2","#222a35"],["#c29a40","#2e2000"],["#46206e"],["#1c1c20","#e0b98a"]];
-  $("picks").innerHTML = LOOK.map(([c,f],i) => `<button type="button" data-t="${i}" style="--c:${c};--f:${f||"#fff"}">${TIERS[i].replace("חדווה ","")}</button>`).join("");
+  const LOOK = [["#0f5257"],["#c3c9d2","#222a35"],["#c29a40","#2e2000"],["#46206e"],["#1c1c20","#e0b98a"],[],["#cdefff","#0c2a40"]];
+  $("picks").innerHTML = ISSUE.map(i => { const [c,f] = LOOK[i]; return `<button type="button" data-t="${i}" style="--c:${c};--f:${f||"#fff"}">${TIERS[i].replace("חדווה ","")}</button>`; }).join("");
   $("picks").onclick = e => { const t = e.target.dataset.t; if (t !== undefined) { $("tier").value = t; preview(); } };
 
   const form = () => ({ name:$("name").value.trim(), tier:+$("tier").value, expires:$("forever").checked ? null : $("exp").value, revoked:false });
@@ -195,36 +206,45 @@ function admin() {
   };
   $("issue").oninput = preview; preview();
 
+  const prot = p => ix(p) === DEV || ix(p) === DIA;
+  const tierSelect = p => ix(p) === DEV ? "" : `<select data-up aria-label="שינוי דרגה"><option value="">שינוי דרגה…</option>${ISSUE.filter(i => i !== ix(p)).map(i => `<option value="${i}">${rank(i) > rank(ix(p)) ? "▲ העלאה" : "▼ הורדה"} ל${TIERS[i]}</option>`).join("")}</select>`;
+  const controls = p => {
+    const links = `<button class="alt" data-a="copy">קישור</button><button class="alt" data-a="wa">וואטסאפ</button>`;
+    if (!owner && prot(p)) {
+      const wait = pending.some(r => r.id === p.id);
+      return `<div class="row">${p.revoked ? "" : `<button data-a="ask" ${wait ? "disabled" : ""}>${wait ? "ממתין לאישור" : "בקשת שלילה"}</button>`}${links}</div>`;
+    }
+    return `${tierSelect(p)}${ix(p) === DEV ? "" : `<div class="row"><input type="date" value="${p.expires || ""}" aria-label="שינוי תפוגה"><button class="alt" data-a="forever">ללא תפוגה</button></div>`}
+      <div class="row"><button data-a="toggle">${p.revoked ? "החזרה" : "שלילה"}</button>${links}<button class="alt" data-a="del">מחיקה</button></div>`;
+  };
   const render = () => {
     const q = $("search").value.trim();
     const rows = all.filter(p => String(p.name).includes(q));
+    const waiting = all.filter(p => pending.some(r => r.id === p.id));
+    $("reqs").hidden = !owner;
+    $("reqs").innerHTML = `<b class="title">בקשות ממתינות (${waiting.length})</b>` + (waiting.map(p => `<div data-id="${p.id}" class="row"><span style="flex:1">שלילה: ${esc(p.name)}<br><small>${TIERS[ix(p)]}</small></span><button data-a="yes" style="width:auto">אישור</button><button data-a="no" class="alt" style="width:auto">דחייה</button></div>`).join("") || "<span>אין בקשות כרגע</span>");
     const live = all.filter(p => status(p) === "פעיל").length;
-    $("list").innerHTML = `<div class="box stats"><span><b>${all.length}</b>הונפקו</span><span><b>${live}</b>פעילים</span><span><b>${all.length-live}</b>לא פעילים</span></div>` + (rows.map(p => `<div class="item" data-id="${p.id}" style="display:grid;gap:8px;margin-bottom:12px">${card(p)}
-      ${ix(p) === DEV ? "" : `<div class="row"><input type="date" value="${p.expires || ""}" aria-label="שינוי תפוגה"><button class="alt" data-a="forever">ללא תפוגה</button></div>`}
-      ${ix(p) === DEV ? "" : `<select data-up aria-label="שינוי דרגה"><option value="">שינוי דרגה…</option>${TIERS.slice(0,DEV).map((t,i) => i === ix(p) ? "" : `<option value="${i}">${i > ix(p) ? "▲ העלאה" : "▼ הורדה"} ל${t}</option>`).join("")}</select>`}
-      <div class="row"><button data-a="toggle">${p.revoked ? "החזרה" : "שלילה"}</button><button class="alt" data-a="copy">קישור</button><button class="alt" data-a="wa">וואטסאפ</button><button class="alt" data-a="del">מחיקה</button></div>
-    </div>`).join("") || "<p>אין מנויים להצגה. אפשר להנפיק אחד למעלה.</p>");
+    $("list").innerHTML = `<div class="box stats"><span><b>${all.length}</b>הונפקו</span><span><b>${live}</b>פעילים</span><span><b>${all.length-live}</b>לא פעילים</span></div>` + (rows.map(p => `<div class="item" data-id="${p.id}" style="display:grid;gap:8px">${card(p)}${controls(p)}</div>`).join("") || "<p>אין מנויים להצגה.</p>");
   };
   $("search").oninput = render;
 
   const copy = async text => { try { await navigator.clipboard.writeText(text); say("הקישור הועתק"); } catch { prompt("העתיקו את הקישור", text); } };
 
-  const unlock = p => ix(p) !== DEV ? Promise.resolve(true) : new Promise(done => {
-    const d = $("ask"); d.returnValue = ""; $("pw2").value = "";
-    d.onclose = async () => {
-      if (d.returnValue !== "ok") return done(false);
-      try { await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(ADMIN,$("pw2").value)); await auth.currentUser.getIdToken(true); done(true); }
-      catch { say("הסיסמה לא אושרה"); done(false); }
-    };
-    d.showModal();
-  });
+  $("reqs").onclick = e => {
+    const a = e.target.dataset.a; if (!a) return;
+    const id = e.target.closest("[data-id]").dataset.id, batch = writeBatch(db);
+    if (a === "yes") batch.update(doc(db,"passes",id),{revoked:true});
+    batch.delete(doc(db,"requests",id));
+    batch.commit().then(() => say(a === "yes" ? "המנוי נשלל" : "הבקשה נדחתה")).catch(fail);
+  };
 
   $("list").onclick = async e => {
     const a = e.target.dataset.a; if (!a) return;
     const id = e.target.closest("[data-id]").dataset.id, p = all.find(x => x.id === id), ref = doc(db,"passes",id);
-    if (a === "toggle" && await unlock(p)) updateDoc(ref,{revoked:!p.revoked}).catch(fail);
+    if (a === "ask") setDoc(doc(db,"requests",id),{created:serverTimestamp()}).then(() => say("הבקשה נשלחה למפתח")).catch(fail);
+    if (a === "toggle") updateDoc(ref,{revoked:!p.revoked}).catch(fail);
     if (a === "forever") updateDoc(ref,{expires:null}).catch(fail);
-    if (a === "del" && confirm(`למחוק את המנוי של ${p.name}?`) && await unlock(p)) deleteDoc(ref).catch(fail);
+    if (a === "del" && confirm(`למחוק את המנוי של ${p.name}?`)) deleteDoc(ref).catch(fail);
     if (a === "copy") copy(linkFor(id));
     if (a === "wa") shareWa(p.name,id);
   };
@@ -257,17 +277,21 @@ function admin() {
 
   $("login").onsubmit = e => {
     e.preventDefault();
-    signInWithEmailAndPassword(auth,ADMIN,$("pw").value).then(() => say("")).catch(() => say("הכניסה נכשלה. בדקו את הסיסמה."));
+    const pw = $("pw").value;
+    signInWithEmailAndPassword(auth,OWNER,pw).catch(() => signInWithEmailAndPassword(auth,MANAGER,pw)).then(() => say("")).catch(() => say("הכניסה נכשלה. בדקו את הסיסמה."));
     $("pw").value = "";
   };
   $("out").onclick = () => signOut(auth);
 
   onAuthStateChanged(auth, user => {
-    const ok = user?.email === ADMIN;
+    owner = user?.email === OWNER;
+    const ok = owner || user?.email === MANAGER;
     $("login").hidden = ok; $("admin").hidden = !ok;
-    stop?.(); stop = null;
-    if (ok) stop = onSnapshot(query(passes,orderBy("created","desc")), s => { all = s.docs.map(d => ({ id:d.id, ...d.data() })); render(); }, fail);
-    else { all = []; $("list").innerHTML = ""; $("result").hidden = true; }
+    stop?.(); stopReq?.(); stop = stopReq = null;
+    if (ok) {
+      stop = onSnapshot(query(passes,orderBy("created","desc")), s => { all = s.docs.map(d => ({ id:d.id, ...d.data() })); render(); }, fail);
+      stopReq = onSnapshot(collection(db,"requests"), s => { pending = s.docs.map(d => ({ id:d.id })); render(); }, fail);
+    } else { all = []; pending = []; $("list").innerHTML = ""; $("result").hidden = true; }
   });
 }
 </script>
