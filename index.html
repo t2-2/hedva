@@ -98,6 +98,19 @@ body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
 .t7 .tier{font-size:7.5cqw;letter-spacing:.4cqw}
 .t7 .art{opacity:.6}
 .key{filter:drop-shadow(0 0 5px #f3c9a8)}
+.t5 .front{padding:6cqw 7cqw 5.5cqw;align-items:stretch;background:radial-gradient(60% 75% at 50% 42%,#3d2a78,#0c0820 60%,#020106) padding-box,conic-gradient(from var(--a),#ffd86b,#ff5fa2,#7a5cff,#35e0d0,#ffd86b) border-box}
+.t5 .face{border:1.2cqw solid transparent;animation:foil 5s linear infinite}
+.t5 .face::before{inset:1.6cqw}
+.circuit{opacity:1!important;stroke:#c9a54e;stroke-width:.9}
+.circuit circle{fill:#0c0820;stroke:#ffe7a8}
+.circuit .pulse{stroke:#6ff7ff;stroke-width:1.8;stroke-dasharray:9 100;stroke-linecap:round;animation:flow 4s linear infinite}
+@keyframes flow{from{stroke-dashoffset:9}to{stroke-dashoffset:-100}}
+.devtop{font-weight:800;font-size:3.8cqw;letter-spacing:.5cqw;color:#ffe7a8}
+.medal{align-self:center;display:grid;place-items:center;width:19cqw;height:19cqw;border-radius:50%;border:.8cqw solid transparent;background:radial-gradient(#2a1a52,#07040f) padding-box,conic-gradient(from var(--a),#fff1b8,#8d6212,#fff1b8,#8d6212,#fff1b8) border-box;box-shadow:0 0 6cqw #ffd86b88;animation:foil 6s linear infinite}
+.medal .crown{width:11cqw;height:11cqw;stroke:#ffe7a8}
+.devname{align-self:center;font:900 13cqw/1 "Frank Ruhl Libre",serif;background:linear-gradient(100deg,#fff1b8,#ff9ac6,#b9a4ff,#8ff7ea,#fff1b8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 2.5cqw #7a5cff)}
+.inf{font-size:9cqw;line-height:1;color:#ffe7a8}
+@media(prefers-reduced-motion:reduce){.circuit .pulse,.medal{animation:none}}
 </style>
 </head>
 <body>
@@ -189,9 +202,18 @@ const KEY = '<svg class="ico crown key" viewBox="0 0 24 24" aria-hidden="true"><
 const WAVES = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8q3 4 0 8M11 6q5 6 0 12M15 4q7 8 0 16"/></svg>';
 const CROWN = '<svg class="ico crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17L2 6l6 5 4-8 4 8 6-5-2 11zM4 21h16"/></svg>';
 const art = n => `<svg class="art" viewBox="0 0 320 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[n]}</svg>`;
+// כרטיס פיתוח: מעגל מודפס ומדליון, פריסה משלו
+const TRACES = many(16, i => { const side = i < 8 ? -1 : 1, k = i%8, y = 40 + k*7, end = 14 + k*17, bend = 62 + (k*29)%48;
+  return `M${160+side*36} ${y}h${side*(bend-36)}l${side*Math.abs(end-y)/3} ${(end-y)/3}L${160+side*(150-(k*13)%34)} ${end}`; }, );
+const CIRCUIT = `<svg class="art circuit" viewBox="0 0 320 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${TRACES.split("M").slice(1).map((d,i) => { const [x,y] = d.split("L").pop().split(" "); return `<path d="M${d}"/><path class="pulse" style="animation-delay:${-i*.43}s" pathLength="100" d="M${d}"/><circle cx="${x}" cy="${y}" r="2.6"/>`; }).join("")}</svg>`;
+const devFront = (p, ok) => `<span class="face front">${CIRCUIT}
+  <span class="line devtop"><span>חדווה</span><span dir="ltr">&lt;/&gt; DEVELOPER</span></span>
+  <span class="medal">${CROWN}</span>
+  <span class="devname">פיתוח</span>
+  <span class="line"><span class="who">${esc(p.name)}</span><span class="inf" aria-label="ללא תפוגה">∞</span></span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>`;
 const card = p => { const k = p.id || "preview", n = ix(p), ok = status(p) === "פעיל";
   return `<div class="flip t${n} ${ok?"":"off"} ${flipped.has(k)?"on":""}" data-k="${k}" role="button" tabindex="0" aria-label="היפוך הכרטיס"><span class="inner">
-  <span class="face front">${art(n)}${n === DIA ? SPARKS : ""}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="line"><span class="chip"></span>${n === DEV ? CROWN : n === DIA ? GEM : n === VIP ? KEY : WAVES}</span><span class="line"><span class="who">${esc(p.name)}</span><span class="num" dir="ltr">${p.id ? "•••• " + p.id.slice(-4).toUpperCase() : "••••"}</span></span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
+  ${n === DEV ? devFront(p, ok) : `<span class="face front">${art(n)}${n === DIA ? SPARKS : ""}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="line"><span class="chip"></span>${n === DEV ? CROWN : n === DIA ? GEM : n === VIP ? KEY : WAVES}</span><span class="line"><span class="who">${esc(p.name)}</span><span class="num" dir="ltr">${p.id ? "•••• " + p.id.slice(-4).toUpperCase() : "••••"}</span></span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>`}
   <span class="face back">${art(n)}<span class="stripe"></span><span class="line"><span>תוקף<br><span class="who">${until(p)}</span></span><b>${status(p)}</b></span><span class="line"><span>${TIERS[n]}</span><span dir="ltr">${p.id ? p.id.slice(0,8).toUpperCase() : ""}</span></span></span></span></div>`; };
 const flip = e => { const c = e.target.closest(".flip"); if (!c) return; c.classList.toggle("on") ? flipped.add(c.dataset.k) : flipped.delete(c.dataset.k); };
 document.addEventListener("click", flip);
