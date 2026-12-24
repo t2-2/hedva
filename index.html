@@ -200,6 +200,7 @@ function admin() {
   const form = () => ({ name:$("name").value.trim(), tier:+$("tier").value, expires:$("forever").checked ? null : $("exp").value, revoked:false });
   const preview = () => {
     for (const b of $("picks").children) b.setAttribute("aria-pressed", b.dataset.t === $("tier").value);
+    $("issue").querySelector("button:not([type])").textContent = !owner && +$("tier").value === DIA ? "שליחת בקשה למפתח" : "הנפקת מנוי";
     $("exp").disabled = $("forever").checked;
     const p = form();
     $("preview").innerHTML = card({ ...p, name:p.name || "שם בעל המנוי", expires:p.expires === "" ? null : p.expires });
@@ -207,22 +208,24 @@ function admin() {
   $("issue").oninput = preview; preview();
 
   const prot = p => ix(p) === DEV || ix(p) === DIA;
-  const tierSelect = p => ix(p) === DEV ? "" : `<select data-up aria-label="שינוי דרגה"><option value="">שינוי דרגה…</option>${ISSUE.filter(i => i !== ix(p)).map(i => `<option value="${i}">${rank(i) > rank(ix(p)) ? "▲ העלאה" : "▼ הורדה"} ל${TIERS[i]}</option>`).join("")}</select>`;
+  const tierSelect = p => ix(p) === DEV ? "" : `<select data-up aria-label="שינוי דרגה"><option value="">שינוי דרגה…</option>${ISSUE.filter(i => i !== ix(p)).map(i => `<option value="${i}">${!owner && (i === DIA || ix(p) === DIA) ? "בקשת " : ""}${rank(i) > rank(ix(p)) ? "▲ העלאה" : "▼ הורדה"} ל${TIERS[i]}</option>`).join("")}</select>`;
   const controls = p => {
     const links = `<button class="alt" data-a="copy">קישור</button><button class="alt" data-a="wa">וואטסאפ</button>`;
     if (!owner && prot(p)) {
-      const wait = pending.some(r => r.id === p.id);
-      return `<div class="row">${p.revoked ? "" : `<button data-a="ask" ${wait ? "disabled" : ""}>${wait ? "ממתין לאישור" : "בקשת שלילה"}</button>`}${links}</div>`;
+      if (pending.some(r => r.id === p.id)) return `<div class="row"><button disabled>ממתין לאישור</button>${links}</div>`;
+      return `${tierSelect(p)}<div class="row">${p.revoked ? "" : `<button data-a="ask">בקשת שלילה</button>`}${links}</div>`;
     }
     return `${tierSelect(p)}${ix(p) === DEV ? "" : `<div class="row"><input type="date" value="${p.expires || ""}" aria-label="שינוי תפוגה"><button class="alt" data-a="forever">ללא תפוגה</button></div>`}
       <div class="row"><button data-a="toggle">${p.revoked ? "החזרה" : "שלילה"}</button>${links}<button class="alt" data-a="del">מחיקה</button></div>`;
   };
+  const nameOf = r => r.type === "issue" ? r.name : all.find(p => p.id === r.id)?.name;
+  const what = r => r.type === "issue" ? "הנפקת " + TIERS[DIA] : r.type === "tier" ? "שינוי ל" + TIERS[r.to] : "שלילה";
   const render = () => {
     const q = $("search").value.trim();
     const rows = all.filter(p => String(p.name).includes(q));
-    const waiting = all.filter(p => pending.some(r => r.id === p.id));
-    $("reqs").hidden = !owner;
-    $("reqs").innerHTML = `<b class="title">בקשות ממתינות (${waiting.length})</b>` + (waiting.map(p => `<div data-id="${p.id}" class="row"><span style="flex:1">שלילה: ${esc(p.name)}<br><small>${TIERS[ix(p)]}</small></span><button data-a="yes" style="width:auto">אישור</button><button data-a="no" class="alt" style="width:auto">דחייה</button></div>`).join("") || "<span>אין בקשות כרגע</span>");
+    const waiting = pending.filter(r => nameOf(r) !== undefined);
+    $("reqs").hidden = !owner && !waiting.length;
+    $("reqs").innerHTML = `<b class="title">בקשות ממתינות (${waiting.length})</b>` + (waiting.map(r => `<div data-id="${r.id}" class="row"><span style="flex:1">${what(r)}: ${esc(nameOf(r))}</span>${owner ? `<button data-a="yes" style="width:auto">אישור</button><button data-a="no" class="alt" style="width:auto">דחייה</button>` : ""}</div>`).join("") || "<span>אין בקשות כרגע</span>");
     const live = all.filter(p => status(p) === "פעיל").length;
     $("list").innerHTML = `<div class="box stats"><span><b>${all.length}</b>הונפקו</span><span><b>${live}</b>פעילים</span><span><b>${all.length-live}</b>לא פעילים</span></div>` + (rows.map(p => `<div class="item" data-id="${p.id}" style="display:grid;gap:8px">${card(p)}${controls(p)}</div>`).join("") || "<p>אין מנויים להצגה.</p>");
   };
@@ -230,18 +233,23 @@ function admin() {
 
   const copy = async text => { try { await navigator.clipboard.writeText(text); say("הקישור הועתק"); } catch { prompt("העתיקו את הקישור", text); } };
 
+  const request = (ref, data) => setDoc(ref,{ ...data, created:serverTimestamp() }).then(() => say("הבקשה נשלחה למפתח"));
   $("reqs").onclick = e => {
     const a = e.target.dataset.a; if (!a) return;
-    const id = e.target.closest("[data-id]").dataset.id, batch = writeBatch(db);
-    if (a === "yes") batch.update(doc(db,"passes",id),{revoked:true});
+    const id = e.target.closest("[data-id]").dataset.id, r = pending.find(x => x.id === id), batch = writeBatch(db);
+    if (a === "yes") {
+      if (r.type === "issue") batch.set(doc(passes),{ name:r.name, tier:DIA, expires:r.expires, revoked:false, created:serverTimestamp() });
+      else if (r.type === "tier" && ISSUE.includes(r.to)) batch.update(doc(db,"passes",id),{tier:r.to});
+      else batch.update(doc(db,"passes",id),{revoked:true});
+    }
     batch.delete(doc(db,"requests",id));
-    batch.commit().then(() => say(a === "yes" ? "המנוי נשלל" : "הבקשה נדחתה")).catch(fail);
+    batch.commit().then(() => say(a === "yes" ? "הבקשה אושרה" : "הבקשה נדחתה")).catch(fail);
   };
 
   $("list").onclick = async e => {
     const a = e.target.dataset.a; if (!a) return;
     const id = e.target.closest("[data-id]").dataset.id, p = all.find(x => x.id === id), ref = doc(db,"passes",id);
-    if (a === "ask") setDoc(doc(db,"requests",id),{created:serverTimestamp()}).then(() => say("הבקשה נשלחה למפתח")).catch(fail);
+    if (a === "ask") request(doc(db,"requests",id),{type:"revoke"}).catch(fail);
     if (a === "toggle") updateDoc(ref,{revoked:!p.revoked}).catch(fail);
     if (a === "forever") updateDoc(ref,{expires:null}).catch(fail);
     if (a === "del" && confirm(`למחוק את המנוי של ${p.name}?`)) deleteDoc(ref).catch(fail);
@@ -251,6 +259,12 @@ function admin() {
   $("list").onchange = e => {
     if (e.target.matches("[data-up]") && e.target.value) {
       const id = e.target.closest("[data-id]").dataset.id, p = all.find(x => x.id === id), to = +e.target.value;
+      if (!owner && (to === DIA || ix(p) === DIA)) {
+        e.target.value = "";
+        if (pending.some(r => r.id === id)) return say("כבר יש בקשה ממתינה למנוי הזה");
+        request(doc(db,"requests",id),{type:"tier",to}).catch(fail);
+        return;
+      }
       if (confirm(`${to > ix(p) ? "להעלות" : "להוריד"} את ${p.name} ל${TIERS[to]}?`)) updateDoc(doc(db,"passes",id),{tier:to}).then(() => say("הדרגה עודכנה")).catch(fail);
       else e.target.value = "";
       return;
@@ -263,6 +277,13 @@ function admin() {
     e.preventDefault();
     const p = form(); if (!p.name) return say("כתבו שם");
     const btn = e.submitter; btn.disabled = true;
+    if (!owner && p.tier === DIA) {
+      try {
+        await request(doc(collection(db,"requests")),{ type:"issue", name:p.name, expires:p.expires });
+        e.target.reset(); preview();
+      } catch (err) { fail(err); }
+      btn.disabled = false; return;
+    }
     try {
       const ref = await addDoc(passes,{ ...p, created:serverTimestamp() });
       newest = { ...p, id:ref.id };
@@ -287,10 +308,11 @@ function admin() {
     owner = user?.email === OWNER;
     const ok = owner || user?.email === MANAGER;
     $("login").hidden = ok; $("admin").hidden = !ok;
+    preview();
     stop?.(); stopReq?.(); stop = stopReq = null;
     if (ok) {
       stop = onSnapshot(query(passes,orderBy("created","desc")), s => { all = s.docs.map(d => ({ id:d.id, ...d.data() })); render(); }, fail);
-      stopReq = onSnapshot(collection(db,"requests"), s => { pending = s.docs.map(d => ({ id:d.id })); render(); }, fail);
+      stopReq = onSnapshot(collection(db,"requests"), s => { pending = s.docs.map(d => ({ id:d.id, ...d.data() })); render(); }, fail);
     } else { all = []; pending = []; $("list").innerHTML = ""; $("result").hidden = true; }
   });
 }
