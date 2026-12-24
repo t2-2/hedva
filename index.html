@@ -93,10 +93,27 @@ body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
 .gem{width:15cqw;height:15cqw;fill:#8fdcff55}
 @keyframes twinkle{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.front>.spark{animation:none}}
+.t7{--foil:#f3c9a8;--fg:#fff3ea;--glow:#f3c9a8;--card:radial-gradient(100% 90% at 80% 0,#146b50,transparent 65%),linear-gradient(160deg,#08271f,#020a08)}
+.t7 .face{box-shadow:0 0 24px -8px #f3c9a8,inset 0 0 0 2px #f3c9a8}
+.t7 .tier{font-size:7.5cqw;letter-spacing:.4cqw}
+.t7 .art{opacity:.6}
+.key{filter:drop-shadow(0 0 5px #f3c9a8)}
 </style>
 </head>
 <body>
 <main>
+  <p id="boot" role="status" style="text-align:center;margin-top:30vh">טוען…</p>
+  <script>
+  (function(){
+    var why = "";
+    addEventListener("error", function(e){ why = e.message || (e.target && e.target.src) || why; }, true);
+    addEventListener("unhandledrejection", function(e){ why = String(e.reason); });
+    setTimeout(function(){
+      var b = document.getElementById("boot");
+      if (b) b.textContent = "הטעינה נתקעה. נסו לרענן ולכבות חוסמי תוכן. " + why;
+    }, 8000);
+  })();
+  </script>
   <section id="holder" hidden>
     <div id="myCard"></div>
   </section>
@@ -130,7 +147,7 @@ body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeAuth, browserLocalPersistence, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, setDoc, writeBatch, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp({
@@ -143,9 +160,10 @@ const app = initializeApp({
 });
 const db = getFirestore(app), passes = collection(db,"passes");
 const OWNER = "guyre88@gmail.com", MANAGER = "admin@hedva.app"; // הסיסמה נשמרת רק ב-Firebase Auth
-const TIERS = ["חדווה פאס","חדווה כסף","חדווה גולד","חדווה פרימיום","חדווה מקסימום","חדווה פיתוח","חדווה דיימונד"];
-const DIA = 6, ISSUE = [0,1,2,3,4,DIA];
-const rank = i => i === DIA ? 4.5 : i; // פיתוח תמיד הכי גבוה
+const TIERS = ["חדווה פאס","חדווה כסף","חדווה גולד","חדווה פרימיום","חדווה מקסימום","חדווה פיתוח","חדווה דיימונד","חדווה VIP RESIDENTS"];
+const DIA = 6, VIP = 7, ISSUE = [0,1,2,3,4,DIA,VIP];
+const special = i => i === DIA || i === VIP; // דורש אישור מפתח
+const rank = i => i === DIA ? 4.5 : i === VIP ? 4.8 : i; // פיתוח תמיד הכי גבוה
 const DEV = 5; // לא ניתן להנפקה, רק משינוי ידני ב-Firestore
 const ix = p => { const n = TIERS.indexOf(p.tier); return n >= 0 ? n : Number(p.tier) || 0; };
 const $ = id => document.getElementById(id);
@@ -166,12 +184,14 @@ const ART = [[8,10,7],[12,12,9],[16,16,11],[10,26,12],[14,32,14],[7,40,18]].map(
 ART[6] = many(40, i => { const x = i%8*46-20, y = (i/8|0)*46-10; return `<path d="M${x} ${y}l46 0-23 28zM${x+23} ${y+28}l-23 18M${x+23} ${y+28}l23 18M${x} ${y}v46h46v-46"/>`; });
 const GEM = '<svg class="ico gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3L7 9l5 12 5-12-2-6"/></svg>';
 const SPARKS = many(16, i => `<i class="spark" style="left:${(i*37+7)%94}%;top:${(i*53+11)%88}%;animation-delay:${-i*.37}s"></i>`);
+ART[7] = many(22, i => { const x = i*15-4, h = 36+(i*47)%85; return `<path d="M${x} 202v-${h}h12v${h}` + many(6, j => `M${x+3} ${196-j*14}h6`) + `"/>`; });
+const KEY = '<svg class="ico crown key" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a5 5 0 1 0 .1 0M13 12h9M18 12v4M22 12v3"/></svg>';
 const WAVES = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8q3 4 0 8M11 6q5 6 0 12M15 4q7 8 0 16"/></svg>';
 const CROWN = '<svg class="ico crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17L2 6l6 5 4-8 4 8 6-5-2 11zM4 21h16"/></svg>';
 const art = n => `<svg class="art" viewBox="0 0 320 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[n]}</svg>`;
 const card = p => { const k = p.id || "preview", n = ix(p), ok = status(p) === "פעיל";
   return `<div class="flip t${n} ${ok?"":"off"} ${flipped.has(k)?"on":""}" data-k="${k}" role="button" tabindex="0" aria-label="היפוך הכרטיס"><span class="inner">
-  <span class="face front">${art(n)}${n === DIA ? SPARKS : ""}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="line"><span class="chip"></span>${n === DEV ? CROWN : n === DIA ? GEM : WAVES}</span><span class="line"><span class="who">${esc(p.name)}</span><span class="num" dir="ltr">${p.id ? "•••• " + p.id.slice(-4).toUpperCase() : "••••"}</span></span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
+  <span class="face front">${art(n)}${n === DIA ? SPARKS : ""}<span class="line"><span class="tier">${TIERS[n].replace("חדווה ","")}</span><span class="brand">חדווה</span></span><span class="line"><span class="chip"></span>${n === DEV ? CROWN : n === DIA ? GEM : n === VIP ? KEY : WAVES}</span><span class="line"><span class="who">${esc(p.name)}</span><span class="num" dir="ltr">${p.id ? "•••• " + p.id.slice(-4).toUpperCase() : "••••"}</span></span>${ok?"":`<span class="stamp">${status(p)}</span>`}</span>
   <span class="face back">${art(n)}<span class="stripe"></span><span class="line"><span>תוקף<br><span class="who">${until(p)}</span></span><b>${status(p)}</b></span><span class="line"><span>${TIERS[n]}</span><span dir="ltr">${p.id ? p.id.slice(0,8).toUpperCase() : ""}</span></span></span></span></div>`; };
 const flip = e => { const c = e.target.closest(".flip"); if (!c) return; c.classList.toggle("on") ? flipped.add(c.dataset.k) : flipped.delete(c.dataset.k); };
 document.addEventListener("click", flip);
@@ -184,31 +204,31 @@ if (cardId) {
   $("holder").hidden = false;
   let last;
   const draw = () => $("myCard").innerHTML = last ? card(last) : "<p>המנוי לא נמצא. בקשו קישור חדש.</p>";
-  onSnapshot(doc(db,"passes",cardId), s => { last = s.exists() ? { ...s.data(), id:s.id } : null; draw(); }, fail);
+  onSnapshot(doc(db,"passes",cardId), s => { $("boot")?.remove(); last = s.exists() ? { ...s.data(), id:s.id } : null; draw(); }, fail);
   setInterval(() => last && draw(), 60000);
 } else admin();
 
 function admin() {
-  const auth = getAuth(app);
+  const auth = initializeAuth(app,{ persistence:browserLocalPersistence });
   let all = [], stop, stopReq, newest, pending = [], owner = false;
   $("tier").innerHTML = ISSUE.map(i => `<option value="${i}">${TIERS[i]}</option>`).join("");
   $("exp").min = today();
-  const LOOK = [["#0f5257"],["#c3c9d2","#222a35"],["#c29a40","#2e2000"],["#46206e"],["#1c1c20","#e0b98a"],[],["#cdefff","#0c2a40"]];
+  const LOOK = [["#0f5257"],["#c3c9d2","#222a35"],["#c29a40","#2e2000"],["#46206e"],["#1c1c20","#e0b98a"],[],["#cdefff","#0c2a40"],["#0b3b2e","#f3c9a8"]];
   $("picks").innerHTML = ISSUE.map(i => { const [c,f] = LOOK[i]; return `<button type="button" data-t="${i}" style="--c:${c};--f:${f||"#fff"}">${TIERS[i].replace("חדווה ","")}</button>`; }).join("");
   $("picks").onclick = e => { const t = e.target.dataset.t; if (t !== undefined) { $("tier").value = t; preview(); } };
 
   const form = () => ({ name:$("name").value.trim(), tier:+$("tier").value, expires:$("forever").checked ? null : $("exp").value, revoked:false });
   const preview = () => {
     for (const b of $("picks").children) b.setAttribute("aria-pressed", b.dataset.t === $("tier").value);
-    $("issue").querySelector("button:not([type])").textContent = !owner && +$("tier").value === DIA ? "שליחת בקשה למפתח" : "הנפקת מנוי";
+    $("issue").querySelector("button:not([type])").textContent = !owner && special(+$("tier").value) ? "שליחת בקשה למפתח" : "הנפקת מנוי";
     $("exp").disabled = $("forever").checked;
     const p = form();
     $("preview").innerHTML = card({ ...p, name:p.name || "שם בעל המנוי", expires:p.expires === "" ? null : p.expires });
   };
   $("issue").oninput = preview; preview();
 
-  const prot = p => ix(p) === DEV || ix(p) === DIA;
-  const tierSelect = p => ix(p) === DEV ? "" : `<select data-up aria-label="שינוי דרגה"><option value="">שינוי דרגה…</option>${ISSUE.filter(i => i !== ix(p)).map(i => `<option value="${i}">${!owner && (i === DIA || ix(p) === DIA) ? "בקשת " : ""}${rank(i) > rank(ix(p)) ? "▲ העלאה" : "▼ הורדה"} ל${TIERS[i]}</option>`).join("")}</select>`;
+  const prot = p => ix(p) === DEV || special(ix(p));
+  const tierSelect = p => ix(p) === DEV ? "" : `<select data-up aria-label="שינוי דרגה"><option value="">שינוי דרגה…</option>${ISSUE.filter(i => i !== ix(p)).map(i => `<option value="${i}">${!owner && (special(i) || special(ix(p))) ? "בקשת " : ""}${rank(i) > rank(ix(p)) ? "▲ העלאה" : "▼ הורדה"} ל${TIERS[i]}</option>`).join("")}</select>`;
   const controls = p => {
     const links = `<button class="alt" data-a="copy">קישור</button><button class="alt" data-a="wa">וואטסאפ</button>`;
     if (!owner && prot(p)) {
@@ -219,7 +239,7 @@ function admin() {
       <div class="row"><button data-a="toggle">${p.revoked ? "החזרה" : "שלילה"}</button>${links}<button class="alt" data-a="del">מחיקה</button></div>`;
   };
   const nameOf = r => r.type === "issue" ? r.name : all.find(p => p.id === r.id)?.name;
-  const what = r => r.type === "issue" ? "הנפקת " + TIERS[DIA] : r.type === "tier" ? "שינוי ל" + TIERS[r.to] : "שלילה";
+  const what = r => r.type === "issue" ? "הנפקת " + TIERS[r.tier ?? DIA] : r.type === "tier" ? "שינוי ל" + TIERS[r.to] : "שלילה";
   const render = () => {
     const q = $("search").value.trim();
     const rows = all.filter(p => String(p.name).includes(q));
@@ -238,7 +258,7 @@ function admin() {
     const a = e.target.dataset.a; if (!a) return;
     const id = e.target.closest("[data-id]").dataset.id, r = pending.find(x => x.id === id), batch = writeBatch(db);
     if (a === "yes") {
-      if (r.type === "issue") batch.set(doc(passes),{ name:r.name, tier:DIA, expires:r.expires, revoked:false, created:serverTimestamp() });
+      if (r.type === "issue") batch.set(doc(passes),{ name:r.name, tier:r.tier === VIP ? VIP : DIA, expires:r.expires, revoked:false, created:serverTimestamp() });
       else if (r.type === "tier" && ISSUE.includes(r.to)) batch.update(doc(db,"passes",id),{tier:r.to});
       else batch.update(doc(db,"passes",id),{revoked:true});
     }
@@ -259,7 +279,7 @@ function admin() {
   $("list").onchange = e => {
     if (e.target.matches("[data-up]") && e.target.value) {
       const id = e.target.closest("[data-id]").dataset.id, p = all.find(x => x.id === id), to = +e.target.value;
-      if (!owner && (to === DIA || ix(p) === DIA)) {
+      if (!owner && (special(to) || special(ix(p)))) {
         e.target.value = "";
         if (pending.some(r => r.id === id)) return say("כבר יש בקשה ממתינה למנוי הזה");
         request(doc(db,"requests",id),{type:"tier",to}).catch(fail);
@@ -277,9 +297,9 @@ function admin() {
     e.preventDefault();
     const p = form(); if (!p.name) return say("כתבו שם");
     const btn = e.submitter; btn.disabled = true;
-    if (!owner && p.tier === DIA) {
+    if (!owner && special(p.tier)) {
       try {
-        await request(doc(collection(db,"requests")),{ type:"issue", name:p.name, expires:p.expires });
+        await request(doc(collection(db,"requests")),{ type:"issue", tier:p.tier, name:p.name, expires:p.expires });
         e.target.reset(); preview();
       } catch (err) { fail(err); }
       btn.disabled = false; return;
@@ -305,6 +325,7 @@ function admin() {
   $("out").onclick = () => signOut(auth);
 
   onAuthStateChanged(auth, user => {
+    $("boot")?.remove();
     owner = user?.email === OWNER;
     const ok = owner || user?.email === MANAGER;
     $("login").hidden = ok; $("admin").hidden = !ok;
