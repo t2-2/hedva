@@ -156,6 +156,7 @@ body{background:radial-gradient(80% 45% at 50% 0,#2a2238,transparent),#100d16}
     <div id="list" style="display:grid;gap:10px"></div>
   </section>
   <p id="msg" role="status"></p>
+  <dialog id="dlg"><form method="dialog" style="display:grid;gap:12px"><b id="dlgMsg" class="title" style="font-size:20px"></b><input id="dlgText" readonly dir="ltr" hidden><div class="row"><button id="dlgOk" value="ok"></button><button id="dlgNo" value="no" class="alt">ביטול</button></div></form></dialog>
 </main>
 
 <script type="module">
@@ -230,6 +231,15 @@ if (cardId) {
   setInterval(() => last && draw(), 60000);
 } else admin();
 
+// חלון אישור של המערכת
+const ask = (message, ok, text) => new Promise(done => {
+  const d = $("dlg"); d.returnValue = "";
+  $("dlgMsg").textContent = message; $("dlgOk").textContent = ok;
+  $("dlgText").hidden = !text; $("dlgText").value = text || ""; $("dlgNo").hidden = !!text;
+  d.onclose = () => done(d.returnValue === "ok");
+  d.showModal();
+});
+
 function admin() {
   const auth = initializeAuth(app,{ persistence:browserLocalPersistence });
   let all = [], stop, stopReq, newest, pending = [], owner = false;
@@ -273,7 +283,7 @@ function admin() {
   };
   $("search").oninput = render;
 
-  const copy = async text => { try { await navigator.clipboard.writeText(text); say("הקישור הועתק"); } catch { prompt("העתיקו את הקישור", text); } };
+  const copy = async text => { try { await navigator.clipboard.writeText(text); say("הקישור הועתק"); } catch { ask("העתיקו את הקישור", "סגירה", text); } };
 
   const request = (ref, data) => setDoc(ref,{ ...data, created:serverTimestamp() }).then(() => say("הבקשה נשלחה למפתח"));
   $("reqs").onclick = e => {
@@ -294,11 +304,11 @@ function admin() {
     if (a === "ask") request(doc(db,"requests",id),{type:"revoke"}).catch(fail);
     if (a === "toggle") updateDoc(ref,{revoked:!p.revoked}).catch(fail);
     if (a === "forever") updateDoc(ref,{expires:null}).catch(fail);
-    if (a === "del" && confirm(`למחוק את המנוי של ${p.name}?`)) deleteDoc(ref).catch(fail);
+    if (a === "del" && await ask(`למחוק את המנוי של ${p.name}?`, "מחיקה")) deleteDoc(ref).catch(fail);
     if (a === "copy") copy(linkFor(id));
     if (a === "wa") shareWa(p.name,id);
   };
-  $("list").onchange = e => {
+  $("list").onchange = async e => {
     if (e.target.matches("[data-up]") && e.target.value) {
       const id = e.target.closest("[data-id]").dataset.id, p = all.find(x => x.id === id), to = +e.target.value;
       if (!owner && (special(to) || special(ix(p)))) {
@@ -307,7 +317,7 @@ function admin() {
         request(doc(db,"requests",id),{type:"tier",to}).catch(fail);
         return;
       }
-      if (confirm(`${to > ix(p) ? "להעלות" : "להוריד"} את ${p.name} ל${TIERS[to]}?`)) updateDoc(doc(db,"passes",id),{tier:to}).then(() => say("הדרגה עודכנה")).catch(fail);
+      if (await ask(`${rank(to) > rank(ix(p)) ? "להעלות" : "להוריד"} את ${p.name} ל${TIERS[to]}?`, "אישור")) updateDoc(doc(db,"passes",id),{tier:to}).then(() => say("הדרגה עודכנה")).catch(fail);
       else e.target.value = "";
       return;
     }
